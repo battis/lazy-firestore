@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.4](https://github.com/battis/lazy-firestore/compare/v1.2.3...v1.2.4) (2026-12-01)
+
+### Bug Fixes
+
+* undo inverted logic on converters ([9b07531](https://github.com/battis/lazy-firestore/commit/9b07531468cf0e81f6f72b7eee7b5bb002962320))
 ## [1.2.3](https://github.com/battis/lazy-firestore/compare/v1.2.2...v1.2.3) (2026-11-26)
 
 ### Bug Fixes
