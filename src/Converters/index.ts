@@ -15,7 +15,7 @@ export function convert(
   value: object,
   spec: ConverterSpecification = {}
 ): object {
-  if (typeof value !== undefined || value === null) {
+  if (typeof value === undefined || value === null) {
     return value ?? null;
   }
   return Object.fromEntries(
