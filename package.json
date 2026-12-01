@@ -37,7 +37,6 @@
     "build": "run-s build:*",
     "build:clean": "del ./dist",
     "build:compile": "tsc",
-    "start": "echo 'noop'",
     "prepack": "run-s build",
     "release": "run-s release:*",
     "release:changelog": "commit-and-tag-version --noBumpWhenEmptyChanges",
