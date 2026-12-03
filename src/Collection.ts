@@ -49,8 +49,8 @@ export interface CollectionOptions {
  * A Firestore document collection with atomic CRUDL methods
  */
 export class Collection<T extends object> {
-  protected db;
-  protected ref;
+  public readonly db;
+  public readonly ref;
 
   /**
    * @throws Error if both `db` and `databaseId` are passed do not match
