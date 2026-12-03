@@ -20,12 +20,12 @@ export function EncryptedString({
   algorithm = 'aes-256-gcm',
   encoding = 'base64'
 }: Options): Converter<string, Wrapper> {
+  const key = crypto.scryptSync(password, salt, 32);
+  console.log({ salt });
   return {
     deflate: (plaintext: string) => {
-      const key = crypto.scryptSync(password, salt, 32);
       const iv = crypto.randomFillSync(new Uint8Array(32));
       const cipher = crypto.createCipheriv(algorithm, key, iv);
-
       const ciphertext =
         cipher.update(plaintext, 'utf-8', encoding) + cipher.final(encoding);
       const tag = cipher.getAuthTag();
@@ -37,7 +37,6 @@ export function EncryptedString({
     },
 
     inflate: (wrapper: Wrapper) => {
-      const key = crypto.scryptSync(password, salt, 32);
       const decipher = crypto.createDecipheriv(
         algorithm,
         key,
