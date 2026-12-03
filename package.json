@@ -31,6 +31,10 @@
       "types": "./dist/Directives/*.d.ts",
       "import": "./dist/Directives/*.js"
     },
+    "./predicates/*": {
+      "types": "./dist/Predicates/*.d.ts",
+      "import": "./dist/Predicates/*.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
