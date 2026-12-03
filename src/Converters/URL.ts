@@ -13,7 +13,7 @@ export const URLConverter: Converter<URL, string> = {
     try {
       return new URL(value);
     } catch (error) {
-      throw new Error('Cannot inflate non_URL with URLConverter', {
+      throw new Error('Cannot inflate non-URL with URLConverter', {
         cause: { value, error }
       });
     }
