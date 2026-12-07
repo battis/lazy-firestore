@@ -21,7 +21,6 @@ export function EncryptedString({
   encoding = 'base64'
 }: Options): Converter<string, Wrapper> {
   const key = crypto.scryptSync(password, salt, 32);
-  console.log({ salt });
   return {
     deflate: (plaintext: string) => {
       const iv = crypto.randomFillSync(new Uint8Array(32));
