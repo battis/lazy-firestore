@@ -2,7 +2,7 @@ allowBuilds:
   nx: false
   protobufjs: false
 minimumReleaseAgeExclude:
-  - '@battis/commit@0.0.12'
+  - '@battis/*'
 publicHoistPattern:
   - commit-and-tag-version
   - '*prettier*'
