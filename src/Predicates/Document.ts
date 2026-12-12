@@ -1,5 +1,10 @@
-import { DocumentReference } from '@google-cloud/firestore';
+import { DocumentData, DocumentReference } from '@google-cloud/firestore';
 
-export type Document<T> = T extends null
+export type Document<
+  Model,
+  Serialization extends DocumentData = DocumentData
+> = Model extends null
   ? { data: null; ref: null }
-  : { data: T; ref: DocumentReference<T> };
+  : { data: Model; ref: DocumentReference<Model, Serialization> };
+
+export const NULL_DOC: Document<null> = { data: null, ref: null };

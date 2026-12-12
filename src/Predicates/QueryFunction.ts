@@ -1,3 +1,12 @@
-import { CollectionReference, Query } from '@google-cloud/firestore';
+import {
+  CollectionReference,
+  DocumentData,
+  Query
+} from '@google-cloud/firestore';
 
-export type QueryFunction<T> = (ref: CollectionReference<T>) => Query<T>;
+export type QueryFunction<
+  Model,
+  Serialization extends DocumentData = DocumentData
+> = (
+  ref: CollectionReference<Model, Serialization>
+) => Query<Model, Serialization>;

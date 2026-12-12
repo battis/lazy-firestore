@@ -1,7 +1,7 @@
-import { Converter } from './index.js';
+import { Converter } from './Converter.js';
 
 export const URLConverter: Converter<URL, string> = {
-  deflate: (value: URL) => {
+  serialize: (value: URL) => {
     if (value instanceof URL) {
       return value.toString();
     }
@@ -9,7 +9,7 @@ export const URLConverter: Converter<URL, string> = {
       cause: { type: typeof value, value: JSON.stringify(value, null, 2) }
     });
   },
-  inflate: (value: string) => {
+  deserialize: (value: string) => {
     try {
       return new URL(value);
     } catch (error) {

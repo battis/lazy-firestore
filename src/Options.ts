@@ -1,31 +1,40 @@
-import { UpdateData } from '@google-cloud/firestore';
+import { DocumentData, UpdateData } from '@google-cloud/firestore';
 import { Atomic } from './Predicates/Atomic.js';
 import { Identifier } from './Predicates/Identifier.js';
 import { QueryFunction } from './Predicates/QueryFunction.js';
 import { Stringency } from './Predicates/Stringency.js';
 
-export interface CreateOptions<T extends object> extends Stringency {
-  data: T;
+export interface CreateOptions<
+  Model,
+  Serialization extends DocumentData
+> extends Stringency {
+  data: Model;
   id?: string;
   injectId?: string;
-  query?: QueryFunction<T>;
+  query?: QueryFunction<Model, Serialization>;
 }
 
 export interface ReadOptions extends Stringency {
   id: string;
 }
 
-export interface ListOptions<T extends object> extends Stringency {
-  query: QueryFunction<T>;
+export interface ListOptions<
+  Model,
+  Serialization extends DocumentData
+> extends Stringency {
+  query: QueryFunction<Model, Serialization>;
 }
 
-export interface UpdateOptions<T extends object>
-  extends Stringency, Identifier<T> {
-  patch: UpdateData<T>;
+export interface UpdateOptions<Model, Serialization extends DocumentData>
+  extends Stringency, Identifier<Model, Serialization> {
+  patch: UpdateData<Model>;
 }
 
-export interface DeleteOptions<T extends object>
-  extends Stringency, Identifier<T> {}
+export interface DeleteOptions<Model, Serialization extends DocumentData>
+  extends Stringency, Identifier<Model, Serialization> {}
 
-export interface RequireIdentifierOptions<T extends object>
-  extends Stringency, Atomic<Identifier<T>> {}
+export interface RequireIdentifierOptions<
+  Model,
+  Serialization extends DocumentData
+>
+  extends Stringency, Atomic<Identifier<Model, Serialization>> {}

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Converter } from './index.js';
+import { Converter } from './Converter.js';
 
 interface Options {
   password: crypto.BinaryLike;
@@ -22,7 +22,7 @@ export function EncryptedString({
 }: Options): Converter<string, Wrapper> {
   const key = crypto.scryptSync(password, salt, 32);
   return {
-    deflate: (plaintext: string) => {
+    serialize: (plaintext: string) => {
       const iv = crypto.randomFillSync(new Uint8Array(32));
       const cipher = crypto.createCipheriv(algorithm, key, iv);
       const ciphertext =
@@ -35,7 +35,7 @@ export function EncryptedString({
       };
     },
 
-    inflate: (wrapper: Wrapper) => {
+    deserialize: (wrapper: Wrapper) => {
       const decipher = crypto.createDecipheriv(
         algorithm,
         key,

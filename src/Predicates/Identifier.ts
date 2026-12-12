@@ -1,6 +1,10 @@
+import { DocumentData } from '@google-cloud/firestore';
 import { QueryFunction } from './QueryFunction.js';
 
-export interface Identifier<T> {
+export interface Identifier<
+  Model,
+  Serialization extends DocumentData = DocumentData
+> {
   id?: string;
-  query?: QueryFunction<T>;
+  query?: QueryFunction<Model, Serialization>;
 }

@@ -1,6 +1,16 @@
 import { PathString } from '@battis/descriptive-types';
-import { Firestore, Settings, Transaction } from '@google-cloud/firestore';
-import { convert, ConverterSpecification } from './Converters/index.js';
+import {
+  CollectionReference,
+  DocumentData,
+  DocumentReference,
+  Firestore,
+  FirestoreDataConverter,
+  Settings,
+  Transaction,
+  UpdateData
+} from '@google-cloud/firestore';
+import { from } from './Converters/from.js';
+import { Specification } from './Converters/Specification.js';
 import { requireData } from './Directives/requireData.js';
 import { requireUnique } from './Directives/requireUnique.js';
 import {
@@ -12,10 +22,13 @@ import {
   UpdateOptions
 } from './Options.js';
 import { Atomic } from './Predicates/Atomic.js';
-import { Document } from './Predicates/Document.js';
+import { Document, NULL_DOC } from './Predicates/Document.js';
 import { Relaxed, Strict } from './Predicates/Stringency.js';
 
-export interface CollectionOptions {
+export interface CollectionOptions<
+  Model = unknown,
+  Serialization extends DocumentData = DocumentData
+> {
   /**
    * A Firestore instance where the collection is stored (do not also provide
    * additional `firestore` settings if `db` is provided)
@@ -33,10 +46,10 @@ export interface CollectionOptions {
   path: PathString;
 
   /**
-   * {@link ConverterSpecification} for deflating/re-inflating data as it is
+   * {@link Specification} for deflating/re-inflating data as it is
    * stored to and retrieved from Firestore
    */
-  converter?: ConverterSpecification;
+  converter?: Specification<Model, Serialization>;
 
   /**
    * Any additional Firestore settings for a new instance (do not provide if
@@ -48,9 +61,13 @@ export interface CollectionOptions {
 /**
  * A Firestore document collection with atomic CRUDL methods
  */
-export class Collection<T extends object> {
-  public readonly db;
-  public readonly ref;
+export class Collection<
+  Model,
+  Serialization extends DocumentData = DocumentData
+> {
+  public readonly db: Firestore;
+  public readonly ref: CollectionReference<Model, Serialization>;
+  private converter;
 
   /**
    * @throws Error if both `db` and `databaseId` are passed do not match
@@ -63,7 +80,7 @@ export class Collection<T extends object> {
     path,
     converter,
     firestore
-  }: CollectionOptions) {
+  }: CollectionOptions<Model, Serialization>) {
     this.db = db || new Firestore({ databaseId, ...firestore });
     if (db && databaseId && db.databaseId !== databaseId) {
       throw new Error(
@@ -77,10 +94,8 @@ export class Collection<T extends object> {
           'instance were provided'
       );
     }
-    this.ref = this.db.collection(path).withConverter({
-      toFirestore: (value: T) => convert('deflate', value, converter),
-      fromFirestore: (snap) => convert('inflate', snap.data(), converter) as T
-    });
+    this.converter = from(converter || []);
+    this.ref = this.db.collection(path).withConverter(this.converter);
   }
 
   /**
@@ -98,18 +113,22 @@ export class Collection<T extends object> {
    * @returns `null` if not `strict` and either `id` or `query` finds
    *   pre-existing document
    */
-  public create(options: Strict<CreateOptions<T>>): Promise<Document<T>>;
   public create(
-    options: Relaxed<CreateOptions<T>>
-  ): Promise<Document<T | null>>;
-  public create(options: CreateOptions<T>): Promise<Document<T | null>>;
+    options: Strict<CreateOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization>>;
+  public create(
+    options: Relaxed<CreateOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
+  public create(
+    options: CreateOptions<Model, Serialization>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
   public async create({
     data,
     id,
     query,
     injectId,
     strict = true
-  }: CreateOptions<T>) {
+  }: CreateOptions<Model, Serialization>) {
     return await this.db.runTransaction(async (transaction: Transaction) => {
       if (id) {
         const snapshot = await transaction.get(this.ref.doc(id));
@@ -119,7 +138,7 @@ export class Collection<T extends object> {
               cause: { id, path: snapshot.ref.path }
             });
           }
-          return { data: null, ref: null };
+          return NULL_DOC;
         }
       }
       if (query) {
@@ -138,7 +157,7 @@ export class Collection<T extends object> {
               }
             );
           }
-          return { data: null, ref: null };
+          return NULL_DOC;
         }
       }
       const ref = id ? this.ref.doc(id) : this.ref.doc();
@@ -163,15 +182,19 @@ export class Collection<T extends object> {
    * @throws Error if `strict` and identified document does not exist
    * @returns `null` if not `strict` and identified document does not exist
    */
-  public read(options: Strict<ReadOptions>): Promise<Document<T>>;
-  public read(options: Relaxed<ReadOptions>): Promise<Document<T | null>>;
-  public read(options: ReadOptions): Promise<Document<T | null>>;
+  public read(
+    options: Strict<ReadOptions>
+  ): Promise<Document<Model, Serialization>>;
+  public read(
+    options: Relaxed<ReadOptions>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
+  public read(
+    options: ReadOptions
+  ): Promise<Document<Model, Serialization> | Document<null>>;
   public async read({
     strict,
     ...options
-  }: ReadOptions): typeof strict extends true
-    ? Promise<Document<T>>
-    : Promise<Document<T | null>> {
+  }: ReadOptions): Promise<Document<Model | null, Serialization>> {
     return await this.db.runTransaction(async (transaction) => {
       return this._read({ strict, ...options, transaction });
     });
@@ -181,17 +204,17 @@ export class Collection<T extends object> {
   private async _read({ id, strict = true, transaction }: Atomic<ReadOptions>) {
     const snapshot = await transaction.get(this.ref.doc(id));
     if (snapshot.exists) {
-      return {
-        data: requireData(snapshot),
-        ref: snapshot.ref
-      } as Document<T>;
+      return { data: requireData(snapshot), ref: snapshot.ref } as Document<
+        Model,
+        Serialization
+      >;
     }
     if (strict) {
       throw new Error(`Document does not exist`, {
         cause: { path: snapshot.ref.path }
       });
     }
-    return { data: null, ref: null };
+    return NULL_DOC;
   }
 
   /**
@@ -201,16 +224,20 @@ export class Collection<T extends object> {
    * @throws Error if `strict` and identified document does not exist
    * @returns null if not `strict` and identified document does not exist
    */
-  public update(options: Strict<UpdateOptions<T>>): Promise<Document<T>>;
   public update(
-    options: Relaxed<UpdateOptions<T>>
-  ): Promise<Document<T | null>>;
-  public update(options: UpdateOptions<T>): Promise<Document<T | null>>;
+    options: Strict<UpdateOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization>>;
+  public update(
+    options: Relaxed<UpdateOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
+  public update(
+    options: UpdateOptions<Model, Serialization>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
   public async update({
     patch,
     strict = true,
     ...identifiers
-  }: UpdateOptions<T>) {
+  }: UpdateOptions<Model, Serialization>) {
     return await this.db.runTransaction(async (transaction) => {
       const { data, ref } = await this.requireIdentifier({
         ...identifiers,
@@ -218,15 +245,17 @@ export class Collection<T extends object> {
         strict
       });
       if (ref) {
-        const _patch = Object.fromEntries(
-          Object.entries(patch).filter(([_, value]) => value !== undefined)
-        );
+        const _patch = this.converter.serialize(patch);
+        console.log({ fn: 'update', _patch });
         transaction.update(ref, _patch);
-        return { data: { ...data, ..._patch }, ref } as Document<T>;
+        return {
+          data: this.merge(data, this.converter.deserialize(_patch)),
+          ref
+        };
       } else if (strict) {
         throw new Error(`Could not find document to update`);
       }
-      return { data: null, ref: null };
+      return NULL_DOC;
     });
   }
 
@@ -242,12 +271,19 @@ export class Collection<T extends object> {
    * @returns document that was deleted or `null` if not `strict` and identified
    *   document does not exist
    */
-  public delete(options: Strict<DeleteOptions<T>>): Promise<Document<T>>;
   public delete(
-    options: Relaxed<DeleteOptions<T>>
-  ): Promise<Document<T | null>>;
-  public delete(options: DeleteOptions<T>): Promise<Document<T | null>>;
-  public async delete({ strict = true, ...identifiers }: DeleteOptions<T>) {
+    options: Strict<DeleteOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization>>;
+  public delete(
+    options: Relaxed<DeleteOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
+  public delete(
+    options: DeleteOptions<Model, Serialization>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
+  public async delete({
+    strict = true,
+    ...identifiers
+  }: DeleteOptions<Model, Serialization>) {
     return await this.db.runTransaction(async (transaction) => {
       const { data, ref } = await this.requireIdentifier({
         ...identifiers,
@@ -256,11 +292,11 @@ export class Collection<T extends object> {
       });
       if (ref) {
         transaction.delete(ref);
-        return { data, ref } as Document<T>;
+        return { data, ref };
       } else if (strict) {
         throw new Error(`Could not find document to delete`);
       }
-      return { data: null, ref: null };
+      return NULL_DOC;
     });
   }
 
@@ -270,7 +306,9 @@ export class Collection<T extends object> {
    * @param strict defaults to `false`
    * @throws Error if `strict` and list is empty
    */
-  public async list(options: ListOptions<T>): Promise<Document<T>[]> {
+  public async list(
+    options: ListOptions<Model, Serialization>
+  ): Promise<Document<Model, Serialization>[]> {
     return await this.db.runTransaction(async (transaction) => {
       return await this._list({ ...options, transaction });
     });
@@ -281,7 +319,9 @@ export class Collection<T extends object> {
     query,
     transaction,
     strict = false
-  }: Atomic<ListOptions<T>>): Promise<Document<T>[]> {
+  }: Atomic<ListOptions<Model, Serialization>>): Promise<
+    Document<Model, Serialization>[]
+  > {
     const snapshot = await transaction.get(query(this.ref));
     if (strict && !snapshot.docs.length) {
       throw new Error('Empty list');
@@ -291,7 +331,7 @@ export class Collection<T extends object> {
         ({
           data: requireData(doc),
           ref: doc.ref
-        }) as Document<T>
+        }) as Document<Model, Serialization>
     );
     return result;
   }
@@ -304,24 +344,24 @@ export class Collection<T extends object> {
    * @throws Error if `strict` and no document is found
    */
   private requireIdentifier(
-    options: Strict<RequireIdentifierOptions<T>>
-  ): Promise<Document<T>>;
+    options: Strict<RequireIdentifierOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization>>;
   private requireIdentifier(
-    options: Relaxed<RequireIdentifierOptions<T>>
-  ): Promise<Document<T | null>>;
+    options: Relaxed<RequireIdentifierOptions<Model, Serialization>>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
   private requireIdentifier(
-    options: RequireIdentifierOptions<T>
-  ): Promise<Document<T | null>>;
+    options: RequireIdentifierOptions<Model, Serialization>
+  ): Promise<Document<Model, Serialization> | Document<null>>;
   private async requireIdentifier({
     id,
     query,
     transaction,
     strict = true
-  }: RequireIdentifierOptions<T>) {
+  }: RequireIdentifierOptions<Model, Serialization>) {
     if (id) {
       return await this._read({ id, transaction, strict });
     } else if (query) {
-      return requireUnique<T>({
+      return requireUnique<Model, Serialization>({
         list: await this._list({ query, transaction, strict }),
         strict
       });
@@ -329,5 +369,49 @@ export class Collection<T extends object> {
     throw new Error(
       'Unique identifier required, neither id nor query provided'
     );
+  }
+
+  /** Merge patch into existing data using field paths */
+  private merge(data: Model, patch: UpdateData<Model>): Model {
+    console.log({ fn: 'merge', data, patch });
+    function _merge(obj: object, keys: string[], value: unknown): object {
+      const key = keys.shift();
+      if (!key) {
+        return obj;
+      }
+      if (keys.length) {
+        return Object.assign(
+          obj,
+          _merge(
+            {
+              [key]: {},
+              ...Object.fromEntries(
+                Object.entries(obj).filter(
+                  ([name, prop]) => name === key && typeof prop === 'object'
+                )
+              )
+            },
+            keys,
+            value
+          )
+        );
+      }
+      return Object.assign(obj, { [key]: value });
+    }
+
+    if (data && typeof data === 'object') {
+      if (patch) {
+        for (const [path, value] of Object.entries(patch)) {
+          const keys = path.split('.');
+          if (keys.length === 1) {
+            Object.assign(data, { path: value });
+          } else {
+            Object.assign(data, _merge(data, keys, value));
+          }
+        }
+      }
+    }
+    console.log({ fn: 'merge', result: data });
+    return data;
   }
 }

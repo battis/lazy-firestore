@@ -1,11 +1,11 @@
-import { Converter } from './index.js';
+import { Converter } from './Converter.js';
 
 /**
  * Firestore serializes Dates automatically, but the deserialization is _not_ automatic
  */
 
 export const DateConverter: Converter<Date, string> = {
-  deflate: (value: Date) => {
+  serialize: (value: Date) => {
     if (value instanceof Date) {
       return value.toISOString();
     }
@@ -16,7 +16,7 @@ export const DateConverter: Converter<Date, string> = {
       }
     });
   },
-  inflate: (value: string) => {
+  deserialize: (value: string) => {
     try {
       return new Date(value);
     } catch (error) {
