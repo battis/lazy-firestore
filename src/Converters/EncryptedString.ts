@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Converter } from './Converter.js';
+import { Converter } from './FirestoreDataConverter/Converter.js';
 
 interface Options {
   password: crypto.BinaryLike;

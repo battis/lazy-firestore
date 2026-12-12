@@ -7,8 +7,7 @@ import {
   Transaction,
   UpdateData
 } from '@google-cloud/firestore';
-import { from } from './Converters/from.js';
-import { Specification } from './Converters/Specification.js';
+import { FirestoreDataConverter } from './Converters/index.js';
 import { requireData } from './Directives/requireData.js';
 import { requireUnique } from './Directives/requireUnique.js';
 import {
@@ -47,7 +46,7 @@ export interface CollectionOptions<
    * {@link Specification} for deflating/re-inflating data as it is
    * stored to and retrieved from Firestore
    */
-  converter?: Specification<Model, Serialization>;
+  converter?: FirestoreDataConverter.Specification<Model, Serialization>;
 
   /**
    * Any additional Firestore settings for a new instance (do not provide if
@@ -92,7 +91,7 @@ export class Collection<
           'instance were provided'
       );
     }
-    this.converter = from(converter || []);
+    this.converter = FirestoreDataConverter.from(converter || []);
     this.ref = this.db.collection(path).withConverter(this.converter);
   }
 

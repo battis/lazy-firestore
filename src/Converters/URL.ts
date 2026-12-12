@@ -1,4 +1,4 @@
-import { Converter } from './Converter.js';
+import { Converter } from './FirestoreDataConverter/Converter.js';
 
 export const URLConverter: Converter<URL, string> = {
   serialize: (value: URL) => {

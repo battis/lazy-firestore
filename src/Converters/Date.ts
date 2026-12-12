@@ -1,4 +1,4 @@
-import { Converter } from './Converter.js';
+import { Converter } from './FirestoreDataConverter/Converter.js';
 
 /**
  * Firestore serializes Dates automatically, but the deserialization is _not_ automatic
