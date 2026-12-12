@@ -244,7 +244,6 @@ export class Collection<
       });
       if (ref) {
         const _patch = this.converter.serialize(patch);
-        console.log({ fn: 'update', _patch });
         transaction.update(ref, _patch);
         return {
           data: this.merge(data, this.converter.deserialize(_patch)),
@@ -371,7 +370,6 @@ export class Collection<
 
   /** Merge patch into existing data using field paths */
   private merge(data: Model, patch: UpdateData<Model>): Model {
-    console.log({ fn: 'merge', data, patch });
     function _merge(obj: object, keys: string[], value: unknown): object {
       const key = keys.shift();
       if (!key) {
@@ -409,7 +407,6 @@ export class Collection<
         }
       }
     }
-    console.log({ fn: 'merge', result: data });
     return data;
   }
 }
