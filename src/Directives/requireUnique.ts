@@ -1,5 +1,5 @@
 import { DocumentData } from '@google-cloud/firestore';
-import { Document, NULL_DOC } from '../Predicates/Document.js';
+import { Document, NULL_DOCUMENT } from '../Predicates/Document.js';
 import { Stringency } from '../Predicates/Stringency.js';
 
 interface Options<Model, Serialized extends DocumentData> extends Stringency {
@@ -27,5 +27,5 @@ export function requireUnique<Model, Serialization extends DocumentData>({
   } else if (strict) {
     throw new Error('Expected exactly one document, retrieved none');
   }
-  return NULL_DOC;
+  return NULL_DOCUMENT;
 }

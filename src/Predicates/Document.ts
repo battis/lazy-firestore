@@ -7,4 +7,4 @@ export type Document<
   ? { data: null; ref: null }
   : { data: Model; ref: DocumentReference<Model, Serialization> };
 
-export const NULL_DOC: Document<null> = { data: null, ref: null };
+export const NULL_DOCUMENT: Document<null> = { data: null, ref: null };

@@ -2,9 +2,7 @@ import { PathString } from '@battis/descriptive-types';
 import {
   CollectionReference,
   DocumentData,
-  DocumentReference,
   Firestore,
-  FirestoreDataConverter,
   Settings,
   Transaction,
   UpdateData
@@ -22,7 +20,7 @@ import {
   UpdateOptions
 } from './Options.js';
 import { Atomic } from './Predicates/Atomic.js';
-import { Document, NULL_DOC } from './Predicates/Document.js';
+import { Document, NULL_DOCUMENT } from './Predicates/Document.js';
 import { Relaxed, Strict } from './Predicates/Stringency.js';
 
 export interface CollectionOptions<
@@ -138,7 +136,7 @@ export class Collection<
               cause: { id, path: snapshot.ref.path }
             });
           }
-          return NULL_DOC;
+          return NULL_DOCUMENT;
         }
       }
       if (query) {
@@ -157,7 +155,7 @@ export class Collection<
               }
             );
           }
-          return NULL_DOC;
+          return NULL_DOCUMENT;
         }
       }
       const ref = id ? this.ref.doc(id) : this.ref.doc();
@@ -214,7 +212,7 @@ export class Collection<
         cause: { path: snapshot.ref.path }
       });
     }
-    return NULL_DOC;
+    return NULL_DOCUMENT;
   }
 
   /**
@@ -255,7 +253,7 @@ export class Collection<
       } else if (strict) {
         throw new Error(`Could not find document to update`);
       }
-      return NULL_DOC;
+      return NULL_DOCUMENT;
     });
   }
 
@@ -296,7 +294,7 @@ export class Collection<
       } else if (strict) {
         throw new Error(`Could not find document to delete`);
       }
-      return NULL_DOC;
+      return NULL_DOCUMENT;
     });
   }
 
