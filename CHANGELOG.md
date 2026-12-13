@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.4.0](https://github.com/battis/lazy-firestore/compare/v1.3.2...v1.4.0) (2026-12-13)
+
+### Features
+
+* serialize/deserialize update patches ([180a5b0](https://github.com/battis/lazy-firestore/commit/180a5b0ffb79d20b6a0bde706ce2d6f1b8971cd8))
 ## [1.3.2](https://github.com/battis/lazy-firestore/compare/v1.3.1...v1.3.2) (2026-12-07)
 
 ### Bug Fixes
