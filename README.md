@@ -13,6 +13,8 @@ pnpm i @battis/lazy-firestore @google-cloud/firestore
 
 ### Use
 
+If no `db` instance or `databaseId` is provided, collections will fall back to the `FIRESTORE_DATABASE_ID` environment variable, if present, or the Firestore default `(default)` if no other configuration is provided.
+
 ```ts
 import { Collection } from '@battis/lazy-firestore';
 import { DateConverter } from '@battis/lazy-firestore/converters/date';

@@ -8,6 +8,7 @@ import {
   UpdateData
 } from '@google-cloud/firestore';
 import { FirestoreDataConverter } from './Converters/index.js';
+import { db } from './db.js';
 import { requireData } from './Directives/requireData.js';
 import { requireUnique } from './Directives/requireUnique.js';
 import { LazyFirestoreError } from './LazyFirestoreError.js';
@@ -50,10 +51,10 @@ export interface CollectionOptions<
   converter?: FirestoreDataConverter.Specification<Model, Serialization>;
 
   /**
-   * Any additional Firestore settings for a new instance (do not provide if
+   * Any additional Firestore settings for a new instance (do not provide if also
    * providing a `db` instance)
    */
-  firestore?: Settings;
+  firestore?: Omit<Settings, 'databaseId'>;
 }
 
 /**
@@ -73,25 +74,13 @@ export class Collection<
    *   construct an instance are provided
    */
   public constructor({
-    db,
+    db: dbArg,
     databaseId,
     path,
     converter,
     firestore
   }: CollectionOptions<Model, Serialization>) {
-    this.db = db || new Firestore({ databaseId, ...firestore });
-    if (db && databaseId && db.databaseId !== databaseId) {
-      throw new Error(
-        'Mismatch between provided Firestore instance and databaseId',
-        { cause: { 'db.databaseId': db.databaseId, databaseId } }
-      );
-    }
-    if (db && firestore) {
-      throw new Error(
-        'Both a Firestore instance and Firestore settings to construct an ' +
-          'instance were provided'
-      );
-    }
+    this.db = db({ db: dbArg, databaseId, firestore });
     this.converter = FirestoreDataConverter.from(converter || []);
     this.ref = this.db.collection(path).withConverter(this.converter);
   }
