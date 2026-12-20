@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.5.0](https://github.com/battis/lazy-firestore/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+### Features
+
+* fall back to `FIRESTORE_DATABASE_ID` environment variable before `(default)` ([8e94a2a](https://github.com/battis/lazy-firestore/commit/8e94a2a4c9e9850864d7782440b6341542e220e5))
+
+### Bug Fixes
+
+* improved error output/catching with LazyFirestoreError consistency ([b5f7e6d](https://github.com/battis/lazy-firestore/commit/b5f7e6def27ecadb77e63f31d3d14520968365fa))
 ## [1.4.0](https://github.com/battis/lazy-firestore/compare/v1.3.2...v1.4.0) (2026-12-13)
 
 ### Features
