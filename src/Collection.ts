@@ -10,6 +10,7 @@ import {
 import { FirestoreDataConverter } from './Converters/index.js';
 import { requireData } from './Directives/requireData.js';
 import { requireUnique } from './Directives/requireUnique.js';
+import { LazyFirestoreError } from './LazyFirestoreError.js';
 import {
   CreateOptions,
   DeleteOptions,
@@ -131,7 +132,7 @@ export class Collection<
         const snapshot = await transaction.get(this.ref.doc(id));
         if (snapshot.exists) {
           if (strict) {
-            throw new Error(`Document already exists`, {
+            throw new LazyFirestoreError(`Document already exists`, {
               cause: { id, path: snapshot.ref.path }
             });
           }
@@ -142,7 +143,7 @@ export class Collection<
         const snapshot = await transaction.get(query(this.ref));
         if (snapshot.docs.length) {
           if (strict) {
-            throw new Error(
+            throw new LazyFirestoreError(
               `Document${snapshot.docs.length > 1 ? 's' : ''} already exist${
                 snapshot.docs.length > 1 ? '' : 's'
               }`,
@@ -165,7 +166,7 @@ export class Collection<
         });
         return { data, ref };
       } catch (error) {
-        throw new Error('Error creating document', {
+        throw new LazyFirestoreError('Error creating document', {
           cause: { data, path: ref.path, error }
         });
       }
@@ -207,7 +208,7 @@ export class Collection<
       >;
     }
     if (strict) {
-      throw new Error(`Document does not exist`, {
+      throw new LazyFirestoreError(`Document does not exist`, {
         cause: { path: snapshot.ref.path }
       });
     }
@@ -249,7 +250,7 @@ export class Collection<
           ref
         };
       } else if (strict) {
-        throw new Error(`Could not find document to update`);
+        throw new LazyFirestoreError(`Could not find document to update`);
       }
       return NULL_DOCUMENT;
     });
@@ -290,7 +291,7 @@ export class Collection<
         transaction.delete(ref);
         return { data, ref };
       } else if (strict) {
-        throw new Error(`Could not find document to delete`);
+        throw new LazyFirestoreError(`Could not find document to delete`);
       }
       return NULL_DOCUMENT;
     });
@@ -320,7 +321,7 @@ export class Collection<
   > {
     const snapshot = await transaction.get(query(this.ref));
     if (strict && !snapshot.docs.length) {
-      throw new Error('Empty list');
+      throw new LazyFirestoreError('Empty list');
     }
     const result = snapshot.docs.map(
       (doc) =>
@@ -362,7 +363,7 @@ export class Collection<
         strict
       });
     }
-    throw new Error(
+    throw new LazyFirestoreError(
       'Unique identifier required, neither id nor query provided'
     );
   }

@@ -1,4 +1,5 @@
 import { DocumentData } from '@google-cloud/firestore';
+import { LazyFirestoreError } from '../LazyFirestoreError.js';
 import { Document, NULL_DOCUMENT } from '../Predicates/Document.js';
 import { Stringency } from '../Predicates/Stringency.js';
 
@@ -18,14 +19,19 @@ export function requireUnique<Model, Serialization extends DocumentData>({
   if (list.length == 1) {
     return list[0];
   } else if (list.length) {
-    throw new Error('Expected unique document, retrieved multiple', {
-      cause: {
-        count: list.length,
-        paths: list.map((doc) => doc.ref?.path)
+    throw new LazyFirestoreError(
+      'Expected unique document, retrieved multiple',
+      {
+        cause: {
+          count: list.length,
+          paths: list.map((doc) => doc.ref?.path)
+        }
       }
-    });
+    );
   } else if (strict) {
-    throw new Error('Expected exactly one document, retrieved none');
+    throw new LazyFirestoreError(
+      'Expected exactly one document, retrieved none'
+    );
   }
   return NULL_DOCUMENT;
 }
