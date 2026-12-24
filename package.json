@@ -49,7 +49,7 @@
     "release:publish": "pnpm publish --access public"
   },
   "dependencies": {
-    "@battis/descriptive-types": "^0.3.4",
+    "@battis/descriptive-types": "^1.0.0",
     "@battis/typescript-tricks": "^0.8.12"
   },
   "devDependencies": {
@@ -58,11 +58,11 @@
     "@battis/monorepo": "^1.1.2",
     "@battis/prettier": "^2.0.13",
     "@battis/workspace": "^0.0.13",
-    "@tsconfig/node-lts": "^24.0.1",
-    "@types/node": "^24.19.5",
-    "del-cli": "^8.0.1",
-    "npm-run-all": "^4.1.5",
-    "typescript": "^6.0.3"
+    "@tsconfig/node-lts": "catalog:dev",
+    "@types/node": "catalog:dev",
+    "del-cli": "catalog:dev",
+    "npm-run-all": "catalog:dev",
+    "typescript": "catalog:dev"
   },
   "peerDependencies": {
     "@google-cloud/firestore": "9.x"
