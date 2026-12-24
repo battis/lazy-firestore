@@ -1,4 +1,8 @@
-import { DocumentData, UpdateData } from '@google-cloud/firestore';
+import {
+  DocumentData,
+  DocumentReference,
+  UpdateData
+} from '@google-cloud/firestore';
 import { Atomic } from './Predicates/Atomic.js';
 import { Identifier } from './Predicates/Identifier.js';
 import { QueryFunction } from './Predicates/QueryFunction.js';
@@ -25,10 +29,26 @@ export interface ListOptions<
   query: QueryFunction<Model, Serialization>;
 }
 
-export interface UpdateOptions<Model, Serialization extends DocumentData>
-  extends Stringency, Identifier<Model, Serialization> {
-  patch: UpdateData<Model>;
-}
+export type UpdateParameters<
+  Model,
+  Serialization extends DocumentData
+> = Parameters<DocumentReference<Model, Serialization>['update']>;
+
+export type UpdateOptions<
+  Model,
+  Serialization extends DocumentData
+> = Stringency &
+  Identifier<Model, Serialization> &
+  (
+    | {
+        patch: UpdateData<Model>;
+        args?: never;
+      }
+    | {
+        patch?: never;
+        args: UpdateParameters<Model, Serialization>;
+      }
+  );
 
 export interface DeleteOptions<Model, Serialization extends DocumentData>
   extends Stringency, Identifier<Model, Serialization> {}

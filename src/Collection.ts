@@ -2,6 +2,7 @@ import { PathString } from '@battis/descriptive-types';
 import {
   CollectionReference,
   DocumentData,
+  FieldPath,
   Firestore,
   Settings,
   Transaction,
@@ -18,7 +19,8 @@ import {
   ListOptions,
   ReadOptions,
   RequireIdentifierOptions,
-  UpdateOptions
+  UpdateOptions,
+  UpdateParameters
 } from './Options.js';
 import { Atomic } from './Predicates/Atomic.js';
 import { Document, NULL_DOCUMENT } from './Predicates/Document.js';
@@ -56,6 +58,19 @@ export interface CollectionOptions<
    */
   firestore?: Omit<Settings, 'databaseId'>;
 }
+
+export type MergeOptions<Model, Serialization extends DocumentData> = {
+  data: Model;
+} & (
+  | {
+      patch: UpdateData<Model>;
+      args?: never;
+    }
+  | {
+      patch?: never;
+      args: UpdateParameters<Model, Serialization>;
+    }
+);
 
 /**
  * A Firestore document collection with atomic CRUDL methods
@@ -222,6 +237,7 @@ export class Collection<
   ): Promise<Document<Model, Serialization> | Document<null>>;
   public async update({
     patch,
+    args,
     strict = true,
     ...identifiers
   }: UpdateOptions<Model, Serialization>) {
@@ -232,14 +248,35 @@ export class Collection<
         strict
       });
       if (ref) {
-        const _patch = this.converter.serialize(patch);
-        transaction.update(ref, _patch);
-        return {
-          data: this.merge(data, this.converter.deserialize(_patch)),
-          ref
-        };
+        if (args) {
+          const _args = this.converter.serialize(args);
+          transaction.update(ref, ..._args);
+          return {
+            data: this.merge({
+              data,
+              args: this.converter.deserialize(_args)
+            }),
+            ref
+          };
+        } else if (patch) {
+          const _patch = this.converter.serialize(patch);
+          transaction.update(ref, _patch);
+          return {
+            data: this.merge({
+              data,
+              patch: this.converter.deserialize(_patch)
+            }),
+            ref
+          };
+        } else {
+          throw new LazyFirestoreError('Update patch data undefined', {
+            cause: { patch, args }
+          });
+        }
       } else if (strict) {
-        throw new LazyFirestoreError(`Could not find document to update`);
+        throw new LazyFirestoreError(`Could not find document to update`, {
+          cause: { ref }
+        });
       }
       return NULL_DOCUMENT;
     });
@@ -357,45 +394,49 @@ export class Collection<
     );
   }
 
-  /** Merge patch into existing data using field paths */
-  private merge(data: Model, patch: UpdateData<Model>): Model {
+  /** Merge patch or variadic args into existing data using field paths */
+  private merge({
+    data,
+    patch,
+    args
+  }: MergeOptions<Model, Serialization>): Model {
     function _merge(obj: object, keys: string[], value: unknown): object {
       const key = keys.shift();
       if (!key) {
         return obj;
       }
       if (keys.length) {
-        return Object.assign(
-          obj,
-          _merge(
-            {
-              [key]: {},
-              ...Object.fromEntries(
-                Object.entries(obj).filter(
-                  ([name, prop]) => name === key && typeof prop === 'object'
-                )
-              )
-            },
-            keys,
-            value
-          )
-        );
+        const existing = (obj as Record<string, unknown>)[key];
+        const next = existing && typeof existing === 'object' ? existing : {};
+        return Object.assign(obj, {
+          [key]: _merge(next, keys, value)
+        });
       }
       return Object.assign(obj, { [key]: value });
     }
 
-    if (data && typeof data === 'object') {
-      if (patch) {
-        for (const [path, value] of Object.entries(patch)) {
-          const keys = path.split('.');
-          if (keys.length === 1) {
-            Object.assign(data, { path: value });
-          } else {
-            Object.assign(data, _merge(data, keys, value));
-          }
-        }
+    const result = structuredClone(data) as object;
+
+    if (args) {
+      for (let i = 0; i < args.length; i += 2) {
+        const field = args[i] as string | FieldPath;
+        const value = args[i + 1];
+        const keys =
+          field instanceof FieldPath
+            ? [...((field as any).segments as string[])]
+            : field.split('.');
+        _merge(result, keys, value);
       }
+    } else if (patch) {
+      for (const [path, value] of Object.entries(patch)) {
+        _merge(result, path.split('.'), value);
+      }
+    } else {
+      throw new LazyFirestoreError('Update patch data undefined in merge', {
+        cause: { patch, args }
+      });
     }
-    return data;
+
+    return result as Model;
   }
 }
