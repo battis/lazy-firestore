@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.6.1](https://github.com/battis/lazy-firestore/compare/v1.6.0...v1.6.1) (2026-12-24)
+
+### Bug Fixes
+
+* export options ([d068860](https://github.com/battis/lazy-firestore/commit/d06886040c8cc637d9e5cd1e3498c58e155b4aa0))
 ## [1.6.0](https://github.com/battis/lazy-firestore/compare/v1.5.0...v1.6.0) (2026-12-24)
 
 ### Features
