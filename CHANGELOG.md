@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.6.0](https://github.com/battis/lazy-firestore/compare/v1.5.0...v1.6.0) (2026-12-24)
+
+### Features
+
+* support passing FieldPath-style patches as `args` to update() [Gemini] ([16868d8](https://github.com/battis/lazy-firestore/commit/16868d83a7ef80cb8ce2edde79da5c8d180577d7))
 ## [1.5.0](https://github.com/battis/lazy-firestore/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 ### Features
